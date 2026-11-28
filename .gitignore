@@ -1,0 +1,8 @@
+.build/
+*.xcodeproj
+build/
+.DS_Store
+.superpowers/
+.swiftpm/
+Payload/
+*.ipa
