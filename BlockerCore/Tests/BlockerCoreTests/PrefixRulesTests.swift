@@ -8,7 +8,10 @@ final class PrefixRulesTests: XCTestCase {
 
     func testValidPrefix() { XCTAssertNil(PrefixRules.validate("987654", existing: [])) }
     func testRejectsLetters() { XCTAssertEqual(PrefixRules.validate("98a654", existing: []), .notDigits) }
-    func testRejectsPlus() { XCTAssertEqual(PrefixRules.validate("+91987", existing: []), .notDigits) }
+    func testRejectsCountryCode() {
+        XCTAssertEqual(PrefixRules.validate(PrefixRules.normalizedPrefix("+91 98765 4"), existing: []), .includesCountryCode)
+    }
+    func testRejectsLeadingZero() { XCTAssertEqual(PrefixRules.validate("0987654", existing: []), .leadingZero) }
     func testRejectsEmpty() { XCTAssertEqual(PrefixRules.validate("", existing: []), .tooShort) }
     func testTooShort() { XCTAssertEqual(PrefixRules.validate("987", existing: []), .tooShort) }
     func testTooLong() { XCTAssertEqual(PrefixRules.validate("9876543210", existing: []), .tooLong) }
@@ -59,5 +62,7 @@ final class PrefixRulesTests: XCTestCase {
         XCTAssertEqual(PrefixError.tooShort.message, "Use at least 4 digits")
         XCTAssertEqual(PrefixError.tooLong.message, "Use at most 9 digits")
         XCTAssertEqual(PrefixError.duplicate.message, "Already in the list")
+        XCTAssertEqual(PrefixError.leadingZero.message, "Leave out the leading 0")
+        XCTAssertEqual(PrefixError.includesCountryCode.message, "Leave out the country code — type only the digits after it")
     }
 }

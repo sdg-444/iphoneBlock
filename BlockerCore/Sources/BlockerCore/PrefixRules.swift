@@ -1,7 +1,7 @@
 import Foundation
 
 public enum PrefixError: Error, Equatable {
-    case notDigits, tooShort, tooLong, duplicate
+    case notDigits, tooShort, tooLong, duplicate, leadingZero, includesCountryCode
 
     public var message: String {
         switch self {
@@ -9,6 +9,7 @@ public enum PrefixError: Error, Equatable {
         case .tooShort: return "Use at least \(PrefixRules.minPrefixLength) digits"
         case .tooLong: return "Use at most \(PrefixRules.maxPrefixLength) digits"
         case .duplicate: return "Already in the list"
+        case .leadingZero, .includesCountryCode: return ""
         }
     }
 }
