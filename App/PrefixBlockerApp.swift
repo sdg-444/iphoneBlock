@@ -4,7 +4,7 @@ import SwiftUI
 struct PrefixBlockerApp: App {
     var body: some Scene {
         WindowGroup {
-            Text("Prefix Blocker")
+            ContentView()
         }
     }
 }
