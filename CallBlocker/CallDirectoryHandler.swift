@@ -9,7 +9,8 @@ final class CallDirectoryHandler: CXCallDirectoryProvider, CXCallDirectoryExtens
         context.delegate = self
 
         let bundleID = Bundle.main.bundleIdentifier ?? ""
-        let settings = SharedStorage.sharedStore(currentBundleID: bundleID)?.load() ?? .default
+        let settings = SharedStorage.sharedStore(currentBundleID: bundleID)?.load()
+            ?? BlockerSettings(countryCode: HardcodedFallback.countryCode, prefixes: HardcodedFallback.prefixes)
         let ranges = PrefixRules.ranges(countryCode: settings.countryCode, prefixes: settings.prefixes)
 
         // We always send the full list, so clear what was there before.

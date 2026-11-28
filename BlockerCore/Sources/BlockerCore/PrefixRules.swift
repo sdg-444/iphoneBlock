@@ -9,7 +9,8 @@ public enum PrefixError: Error, Equatable {
         case .tooShort: return "Use at least \(PrefixRules.minPrefixLength) digits"
         case .tooLong: return "Use at most \(PrefixRules.maxPrefixLength) digits"
         case .duplicate: return "Already in the list"
-        case .leadingZero, .includesCountryCode: return ""
+        case .leadingZero: return "Leave out the leading 0"
+        case .includesCountryCode: return "Leave out the country code — type only the digits after it"
         }
     }
 }
@@ -27,7 +28,11 @@ public enum PrefixRules {
 
     /// Validates an already-normalized prefix. Returns nil when it is valid.
     public static func validate(_ prefix: String, existing: [String]) -> PrefixError? {
-        guard isAllASCIIDigits(prefix) || prefix.isEmpty else { return .notDigits }
+        if prefix.isEmpty { return .tooShort }
+        if prefix.hasPrefix("+") { return .includesCountryCode }
+        guard isAllASCIIDigits(prefix) else { return .notDigits }
+        // National numbers never start with the trunk 0 once the country code is added.
+        if prefix.hasPrefix("0") { return .leadingZero }
         if prefix.count < minPrefixLength { return .tooShort }
         if prefix.count > maxPrefixLength { return .tooLong }
         if existing.contains(prefix) { return .duplicate }

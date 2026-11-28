@@ -2,8 +2,8 @@ import BlockerCore
 import CallKit
 import Foundation
 
-/// Holds the prefix list, saves it to the shared App Group and asks iOS to
-/// reload the Call Directory extension after every change.
+/// Holds the prefix list, saves it to the shared App Group and makes sure iOS
+/// reloads the Call Directory extension after every change.
 @MainActor
 final class BlockerModel: ObservableObject {
     enum Status: Equatable {
@@ -13,12 +13,15 @@ final class BlockerModel: ObservableObject {
 
     @Published private(set) var settings: BlockerSettings
     @Published private(set) var status: Status = .unknown
+    /// Last failed update of the blocker; cleared only when an update succeeds.
+    @Published private(set) var lastReloadError: String?
     /// False when the App Group could not be opened: the extension would see no prefixes.
     let storageAvailable: Bool
 
     private let store: SettingsStore
     private let extensionID: String
     private let manager = CXCallDirectoryManager.sharedInstance
+    private let coordinator: ReloadCoordinator
 
     init(bundleID: String = Bundle.main.bundleIdentifier ?? "") {
         if let shared = SharedStorage.sharedStore(currentBundleID: bundleID) {
@@ -29,7 +32,25 @@ final class BlockerModel: ObservableObject {
             storageAvailable = false
         }
         settings = store.load()
-        extensionID = AppIdentifiers.extensionID(appBundleID: AppIdentifiers.appBundleID(fromCurrent: bundleID))
+
+        let id = AppIdentifiers.extensionID(appBundleID: AppIdentifiers.appBundleID(fromCurrent: bundleID))
+        let manager = CXCallDirectoryManager.sharedInstance
+        extensionID = id
+        coordinator = ReloadCoordinator(
+            defaults: .standard,
+            reload: { done in
+                manager.reloadExtension(withIdentifier: id) { error in
+                    let code: Int? = error.map { ($0 as? CXErrorCodeCallDirectoryManagerError)?.code.rawValue ?? -1 }
+                    DispatchQueue.main.async { done(code) }
+                }
+            },
+            retryAfter: { delay, work in DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work) }
+        )
+        coordinator.onResult = { [weak self] code in
+            guard let self else { return }
+            self.lastReloadError = code.map(ReloadCoordinator.message(forCode:))
+            self.refresh(retryPending: false)
+        }
     }
 
     var blockedCount: Int64 {
@@ -61,7 +82,11 @@ final class BlockerModel: ObservableObject {
         return true
     }
 
-    func refresh() {
+    /// Reads the ON/OFF state; also re-sends an update that previously failed.
+    func refresh(retryPending: Bool = true) {
+        if retryPending, coordinator.needsReload {
+            coordinator.request()
+        }
         manager.getEnabledStatusForExtension(withIdentifier: extensionID) { [weak self] status, error in
             Task { @MainActor in
                 guard let self else { return }
@@ -80,16 +105,6 @@ final class BlockerModel: ObservableObject {
 
     private func apply() {
         store.save(settings)
-        manager.reloadExtension(withIdentifier: extensionID) { [weak self] error in
-            Task { @MainActor in
-                guard let self else { return }
-                if let error, (error as? CXErrorCodeCallDirectoryManagerError)?.code != .extensionDisabled {
-                    self.status = .error(error.localizedDescription)
-                } else {
-                    // Disabled is not an error: refresh shows the OFF state and how to fix it.
-                    self.refresh()
-                }
-            }
-        }
+        coordinator.request()
     }
 }

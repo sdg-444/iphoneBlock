@@ -45,9 +45,14 @@ struct ContentView: View {
             case .unknown:
                 Text("Checking blocker…").foregroundStyle(.secondary)
             case .error(let message):
-                Label("Couldn't update the blocker", systemImage: "exclamationmark.triangle")
+                Label("Couldn't check the blocker", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.red)
                 Text(message).font(.footnote)
+            }
+            if let reloadError = model.lastReloadError {
+                Label("Couldn't update the blocker", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.red)
+                Text(reloadError).font(.footnote)
             }
             if !model.storageAvailable {
                 Text("Shared storage unavailable — prefixes can't reach the blocker. See the README.")

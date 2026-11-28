@@ -72,8 +72,8 @@ If the app does expire, refreshing or re-installing brings it back with your pre
 | What you see | What to do |
 |---|---|
 | **Blocker is OFF** | Turn it on in Settings → Phone → Call Blocking & Identification. |
-| **"Shared storage unavailable"** in red | The sideloading tool didn't grant the app's shared storage (App Group), so the blocking part can't read your list. Fallback: put your prefixes in `BlockerCore/Sources/BlockerCore/SettingsStore.swift` (`BlockerSettings.default`, e.g. `prefixes: ["987654"]`), push the change, then download the new `.ipa` and install it. |
-| **Couldn't update the blocker** | Switch the blocker off and on again in Settings, then reopen the app. |
+| **"Shared storage unavailable"** in red | The sideloading tool didn't grant the app's shared storage (App Group), so the blocking part can't read your list. Fallback: put your prefixes in `CallBlocker/HardcodedFallback.swift` (e.g. `prefixes: ["987654"]`), push the change, then download the new `.ipa` and install it. |
+| **Couldn't update the blocker** | Read the message under it. "Too many numbers" → remove a prefix. Otherwise switch the blocker off and on in Settings; the app retries the update each time you open it until it succeeds. |
 | AltStore says you've hit the app limit | Free Apple IDs allow 3 sideloaded apps at once (AltStore counts as one). Remove an app in AltStore. |
 | App won't open: "no longer available" | It wasn't refreshed in time. Open AltStore → My Apps → Refresh All. |
 
