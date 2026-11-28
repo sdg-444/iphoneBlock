@@ -12,3 +12,37 @@ jobs:
       - name: Unit tests (BlockerCore)
         working-directory: BlockerCore
         run: swift test
+
+  ipa:
+    needs: test
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project PrefixBlocker.xcodeproj -scheme PrefixBlocker \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 40
+      - name: Ad-hoc sign with entitlements and package .ipa
+        run: |
+          set -euo pipefail
+          APP=build/Build/Products/Release-iphoneos/PrefixBlocker.app
+          codesign -f -s - --entitlements CallBlocker/CallBlocker.entitlements "$APP/PlugIns/CallBlocker.appex"
+          codesign -f -s - --entitlements App/PrefixBlocker.entitlements "$APP"
+          echo "--- extension entitlements ---"
+          codesign -d --entitlements - "$APP/PlugIns/CallBlocker.appex"
+          echo "--- app entitlements ---"
+          codesign -d --entitlements - "$APP"
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qr PrefixBlocker.ipa Payload
+          ls -lh PrefixBlocker.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PrefixBlocker-ipa
+          path: PrefixBlocker.ipa

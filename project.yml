@@ -1,0 +1,43 @@
+name: PrefixBlocker
+options:
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  BlockerCore:
+    path: BlockerCore
+settings:
+  base:
+    CODE_SIGNING_ALLOWED: NO
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  PrefixBlocker:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: ["Info.plist", "*.entitlements"]
+    dependencies:
+      - package: BlockerCore
+      - target: CallBlocker
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.prefixblocker
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/PrefixBlocker.entitlements
+  CallBlocker:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CallBlocker
+        excludes: ["Info.plist", "*.entitlements"]
+    dependencies:
+      - package: BlockerCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.prefixblocker.CallBlocker
+        INFOPLIST_FILE: CallBlocker/Info.plist
+        CODE_SIGN_ENTITLEMENTS: CallBlocker/CallBlocker.entitlements
